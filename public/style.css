@@ -214,3 +214,112 @@ body {
     box-shadow: 0 4px 15px var(--primary-glow);
     transition: transform 0.3s;
 }
+
+/* Sidebar Panel styling */
+.side-panel {
+    position: absolute;
+    top: 90px;
+    left: 20px;
+    z-index: 1000;
+    width: 320px;
+    max-height: calc(100vh - 120px);
+    display: flex;
+    flex-direction: column;
+}
+
+.search-box {
+    margin-bottom: 15px;
+}
+
+.search-box select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.95rem;
+    outline: none;
+}
+
+.search-box select option {
+    background: var(--bg-dark);
+    color: var(--text-main);
+}
+
+.route-title {
+    margin-bottom: 12px;
+    color: var(--primary);
+    font-size: 1.05rem;
+}
+
+.stops-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    max-height: 250px;
+    padding-right: 10px;
+    margin-bottom: 15px;
+}
+
+.stops-timeline::-webkit-scrollbar {
+    width: 6px;
+}
+.stops-timeline::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 10px; }
+.stops-timeline::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+
+.stop-item {
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+}
+
+.stop-item:hover, .stop-item.selected {
+    background: rgba(59, 130, 246, 0.15);
+    border-color: rgba(59, 130, 246, 0.4);
+}
+
+.eta-box {
+    margin-top: auto;
+    background: rgba(16, 185, 129, 0.05);
+    border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.eta-box h4 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    color: #10b981;
+}
+
+.inline-pulse {
+    width: 8px;
+    height: 8px;
+}
+
+.eta-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.eta-item:last-child {
+    border-bottom: none;
+}
+.eta-time {
+    font-weight: bold;
+    font-size: 1.1rem;
+    color: #10b981;
+}
+.eta-bus {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}

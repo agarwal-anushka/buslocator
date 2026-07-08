@@ -32,23 +32,36 @@
             <div id="map"></div>
             
             <div class="map-overlay side-panel glass-panel">
-                <h2>Route Explorer</h2>
-                <div class="search-box">
-                    <select id="route-select">
-                        <option value="">Select a Route...</option>
-                    </select>
-                </div>
-                
-                <div id="route-details" style="display: none;">
-                    <h3 id="selected-route-name" class="route-title"></h3>
-                    <div class="stops-timeline" id="stops-list">
-                        <!-- Stops injected here -->
+                <div class="side-panel-header">
+                    <h2>Route Explorer</h2>
+                    <div class="search-box">
+                        <select id="route-select">
+                            <option value="">Select a Route...</option>
+                        </select>
                     </div>
                 </div>
+                
+                <div class="side-panel-content">
+                    <div id="route-details" style="display: none;">
+                        <h3 id="selected-route-name" class="route-title"></h3>
+                        <div class="stops-timeline" id="stops-list">
+                            <!-- Stops injected here -->
+                        </div>
+                    </div>
 
-                <div id="eta-container" class="eta-box glass-panel" style="display: none;">
-                    <h4>Live ETA <span class="pulse-dot inline-pulse"></span></h4>
-                    <div id="eta-results"></div>
+                    <div id="eta-container" class="eta-box glass-panel" style="display: none;">
+                        <h4>Live ETA <span class="pulse-dot inline-pulse"></span></h4>
+                        <div id="eta-results"></div>
+                        
+                        <div class="subscribe-box">
+                            <select id="alert-radius">
+                                <option value="200">Alert at 200m</option>
+                                <option value="500" selected>Alert at 500m</option>
+                                <option value="1000">Alert at 1km</option>
+                            </select>
+                            <button id="subscribe-btn">Subscribe to Alert</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -60,6 +73,9 @@
             </div>
         </main>
     </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
 
     <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

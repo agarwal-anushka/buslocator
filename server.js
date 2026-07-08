@@ -28,6 +28,46 @@ app.post('/api/location', (req, res) => {
         // Broadcast to all connected clients
         io.emit('bus_update', bus);
         res.json({ success: true });
+
+        // Check alerts
+        db.getSubscriptionsForRoute(bus.route, (err, subs) => {
+            if (err || !subs || subs.length === 0) return;
+            
+            db.getRouteById(bus.route, (err, route) => {
+                if (err || !route) return;
+
+                subs.forEach(sub => {
+                    const remainingDistanceKm = getDistanceAlongPolyline(bus.lat, bus.lng, sub.stopLat, sub.stopLng, route.polyline);
+                    
+                    if (remainingDistanceKm * 1000 <= sub.radiusMeters) {
+                        let speed = bus.speed > 0 ? bus.speed : 20; 
+                        let etaMinutes = Math.round((remainingDistanceKm / speed) * 60);
+                        if (remainingDistanceKm < 0.1) etaMinutes = 0;
+                        
+                        io.to(sub.clientId).emit('bus_arrival_alert', {
+                            busId: bus.id,
+                            stopId: sub.stopId,
+                            stopName: sub.stopName,
+                            etaMinutes: etaMinutes
+                        });
+                        
+                        db.deleteSubscription(sub.id, () => {});
+                    }
+                });
+            });
+        });
+    });
+});
+
+app.post('/api/alerts/subscribe', (req, res) => {
+    const sub = req.body;
+    if (!sub.clientId || !sub.stopId || !sub.routeId || !sub.radiusMeters) {
+        return res.status(400).json({ error: 'Missing subscription fields' });
+    }
+    
+    db.addSubscription(sub, (err, createdSub) => {
+        if (err) return res.status(500).json({ error: 'Database error' });
+        res.json({ success: true, subscription: createdSub });
     });
 });
 

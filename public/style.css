@@ -222,9 +222,33 @@ body {
     left: 20px;
     z-index: 1000;
     width: 320px;
-    max-height: calc(100vh - 120px);
+    max-height: calc(100vh - 110px);
     display: flex;
     flex-direction: column;
+}
+
+.side-panel-header {
+    flex-shrink: 0;
+}
+
+.side-panel-content {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    padding-right: 5px;
+}
+
+.side-panel-content::-webkit-scrollbar {
+    width: 6px;
+}
+.side-panel-content::-webkit-scrollbar-track {
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+}
+.side-panel-content::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.2);
+    border-radius: 10px;
 }
 
 .search-box {
@@ -258,17 +282,8 @@ body {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    overflow-y: auto;
-    max-height: 250px;
-    padding-right: 10px;
     margin-bottom: 15px;
 }
-
-.stops-timeline::-webkit-scrollbar {
-    width: 6px;
-}
-.stops-timeline::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 10px; }
-.stops-timeline::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
 
 .stop-item {
     padding: 8px 12px;
@@ -322,4 +337,84 @@ body {
 .eta-bus {
     color: var(--text-muted);
     font-size: 0.85rem;
+}
+
+/* Increment 3: Occupancy & Alerts */
+.subscribe-box {
+    margin-top: 15px;
+    display: flex;
+    gap: 10px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    padding-top: 15px;
+}
+
+.subscribe-box select {
+    flex: 1;
+    padding: 8px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.1);
+    color: white;
+    border: 1px solid var(--glass-border);
+    outline: none;
+}
+.subscribe-box select option {
+    background: var(--bg-dark);
+}
+
+#subscribe-btn {
+    background: #3b82f6;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background 0.2s;
+}
+#subscribe-btn:hover {
+    background: #2563eb;
+}
+
+/* Occupancy Badges */
+.occ-badge {
+    font-size: 0.7rem;
+    padding: 2px 6px;
+    border-radius: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    display: inline-block;
+}
+.occ-low { background: #10b981; color: white; }
+.occ-mod { background: #f59e0b; color: white; }
+.occ-full { background: #ef4444; color: white; }
+
+.bus-marker-icon.occ-low { border-color: #10b981; box-shadow: 0 4px 15px rgba(16,185,129,0.5); }
+.bus-marker-icon.occ-mod { border-color: #f59e0b; box-shadow: 0 4px 15px rgba(245,158,11,0.5); }
+.bus-marker-icon.occ-full { border-color: #ef4444; box-shadow: 0 4px 15px rgba(239,68,68,0.5); }
+
+/* Toasts */
+.toast-container {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.toast {
+    background: rgba(15, 23, 42, 0.9);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(16, 185, 129, 0.5);
+    border-left: 4px solid #10b981;
+    color: white;
+    padding: 15px 20px;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    min-width: 250px;
+    animation: slideIn 0.3s ease-out forwards;
+}
+@keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
 }

@@ -19,10 +19,18 @@ const busMarkers = {};
 const busDataCache = {};
 
 // Custom Icon factory
-function createBusIcon(route) {
+function getOccupancyClass(occ) {
+    if (occ === 'LOW') return 'occ-low';
+    if (occ === 'MODERATE') return 'occ-mod';
+    if (occ === 'FULL') return 'occ-full';
+    return 'occ-low';
+}
+
+function createBusIcon(bus) {
+    const occClass = getOccupancyClass(bus.occupancy);
     return L.divIcon({
         className: 'bus-marker',
-        html: `<div class="bus-marker-icon">${route.replace('RT-', '')}</div>`,
+        html: `<div class="bus-marker-icon ${occClass}">${bus.route.replace('RT-', '')}</div>`,
         iconSize: [36, 36],
         iconAnchor: [18, 18]
     });
@@ -40,8 +48,9 @@ function updateBusList() {
                 <span class="bus-id">${bus.id}</span>
                 <span class="bus-route">${bus.route}</span>
             </div>
-            <div class="bus-speed">
-                ${Math.round(bus.speed)} km/h
+            <div style="text-align: right;">
+                <div class="bus-speed" style="margin-bottom: 4px;">${Math.round(bus.speed)} km/h</div>
+                <div class="occ-badge ${getOccupancyClass(bus.occupancy)}">${bus.occupancy}</div>
             </div>
         `;
         list.appendChild(card);
@@ -54,10 +63,22 @@ function updateBusMarker(bus) {
     if (busMarkers[bus.id]) {
         // Smoothly animate to new position
         busMarkers[bus.id].setLatLng([bus.lat, bus.lng]);
+        busMarkers[bus.id].setIcon(createBusIcon(bus));
+        
+        // Update popup content
+        busMarkers[bus.id].getPopup().setContent(`
+            <div style="font-family: 'Inter', sans-serif;">
+                <strong>${bus.id}</strong><br>
+                Route: ${bus.route}<br>
+                Speed: ${Math.round(bus.speed)} km/h<br>
+                Occupancy: ${bus.occupancy}<br>
+                Status: Live
+            </div>
+        `);
     } else {
         // Create new marker
         const marker = L.marker([bus.lat, bus.lng], {
-            icon: createBusIcon(bus.route)
+            icon: createBusIcon(bus)
         }).addTo(map);
         
         // Add popup
@@ -66,6 +87,7 @@ function updateBusMarker(bus) {
                 <strong>${bus.id}</strong><br>
                 Route: ${bus.route}<br>
                 Speed: ${Math.round(bus.speed)} km/h<br>
+                Occupancy: ${bus.occupancy}<br>
                 Status: Live
             </div>
         `);
@@ -208,8 +230,18 @@ function updateETAs(routeId, stopId) {
                 const item = document.createElement('div');
                 item.className = 'eta-item';
                 let timeText = data.etaMinutes === 0 ? 'Arriving' : `${data.etaMinutes} min`;
+                
+                let dist = parseFloat(data.distanceKm);
+                let distanceHtml = "";
+                if (dist < 0.05) {
+                    distanceHtml = "Arriving now";
+                    timeText = "Arriving";
+                } else {
+                    distanceHtml = `${dist.toFixed(2)} km away`;
+                }
+
                 item.innerHTML = `
-                    <div class="eta-bus"><strong>${bus.id}</strong> <br> ${data.distanceKm} km away</div>
+                    <div class="eta-bus"><strong>${bus.id}</strong> <br> ${distanceHtml}</div>
                     <div class="eta-time">${timeText}</div>
                 `;
                 etaResults.appendChild(item);
@@ -226,4 +258,53 @@ socket.on('bus_update', (bus) => {
             updateETAs(routeId, selectedStopId);
         }
     }
+});
+
+// Toast notification function
+function showToast(title, message) {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.innerHTML = `<strong>${title}</strong><br>${message}`;
+    container.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+    }, 8000);
+}
+
+// Handle Alert Subscription
+document.getElementById('subscribe-btn').addEventListener('click', () => {
+    if (!selectedStopId) {
+        alert('Please select a stop first.');
+        return;
+    }
+    
+    const routeId = document.getElementById('route-select').value;
+    const radiusMeters = document.getElementById('alert-radius').value;
+    
+    fetch('/api/alerts/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            clientId: socket.id,
+            stopId: selectedStopId,
+            routeId: routeId,
+            radiusMeters: parseInt(radiusMeters),
+            channel: 'PUSH'
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            showToast('Subscription Active', `You will be alerted when a bus is within ${radiusMeters}m of this stop.`);
+        }
+    })
+    .catch(err => console.error('Subscription error:', err));
+});
+
+socket.on('bus_arrival_alert', (alertData) => {
+    showToast('🚌 Bus Arriving!', `Bus ${alertData.busId} is arriving at ${alertData.stopName} in ${alertData.etaMinutes} min.`);
 });

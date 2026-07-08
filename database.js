@@ -73,6 +73,18 @@ db.serialize(() => {
         )
     `);
 
+    db.run(`
+        CREATE TABLE IF NOT EXISTS alert_subscriptions (
+            id TEXT PRIMARY KEY,
+            clientId TEXT,
+            stopId TEXT,
+            routeId TEXT,
+            radiusMeters INTEGER,
+            channel TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+    `);
+
     // Insert seed data if empty
     db.get('SELECT COUNT(*) as count FROM routes', (err, row) => {
         if (row && row.count === 0) {
@@ -134,6 +146,31 @@ function getRouteById(routeId, callback) {
     });
 }
 
+function addSubscription(sub, callback) {
+    const id = 'SUB-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+    const query = `
+        INSERT INTO alert_subscriptions (id, clientId, stopId, routeId, radiusMeters, channel)
+        VALUES (?, ?, ?, ?, ?, ?)
+    `;
+    db.run(query, [id, sub.clientId, sub.stopId, sub.routeId, sub.radiusMeters, sub.channel], function(err) {
+        if (err) return callback(err);
+        callback(null, { id, ...sub });
+    });
+}
+
+function getSubscriptionsForRoute(routeId, callback) {
+    db.all(`
+        SELECT a.*, s.name as stopName, s.lat as stopLat, s.lng as stopLng 
+        FROM alert_subscriptions a
+        JOIN stops s ON a.stopId = s.id
+        WHERE a.routeId = ?
+    `, [routeId], callback);
+}
+
+function deleteSubscription(id, callback) {
+    db.run(`DELETE FROM alert_subscriptions WHERE id = ?`, [id], callback);
+}
+
 module.exports = {
     upsertBus,
     getAllBuses,
@@ -141,5 +178,8 @@ module.exports = {
     getAllRoutes,
     getStopsByRoute,
     getStopById,
-    getRouteById
+    getRouteById,
+    addSubscription,
+    getSubscriptionsForRoute,
+    deleteSubscription
 };

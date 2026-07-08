@@ -23,10 +23,12 @@ const routeB = [
 ];
 
 let buses = [
-    { id: 'BUS_MP04_1111', route: 'RT-01', routeIndex: 0, path: routeA, direction: 1, occupancy: 'LOW' },
-    { id: 'BUS_MP04_2222', route: 'RT-42', routeIndex: 0, path: routeB, direction: 1, occupancy: 'MODERATE' },
-    { id: 'BUS_MP04_3333', route: 'RT-01', routeIndex: 4, path: routeA, direction: -1, occupancy: 'FULL' }
+    { id: 'BUS_MP04_1111', route: 'RT-01', routeIndex: 0, path: routeA, direction: 1, occupancy: 'LOW', lastOccupancyChange: Date.now() },
+    { id: 'BUS_MP04_2222', route: 'RT-42', routeIndex: 0, path: routeB, direction: 1, occupancy: 'MODERATE', lastOccupancyChange: Date.now() },
+    { id: 'BUS_MP04_3333', route: 'RT-01', routeIndex: 4, path: routeA, direction: -1, occupancy: 'FULL', lastOccupancyChange: Date.now() }
 ];
+
+const occupancyStates = ['LOW', 'MODERATE', 'FULL'];
 
 function sendLocationUpdate(busData) {
     const data = JSON.stringify(busData);
@@ -58,6 +60,13 @@ function sendLocationUpdate(busData) {
 function simulate() {
     buses.forEach(bus => {
         const currentPoint = bus.path[bus.routeIndex];
+        
+        // Cycle occupancy every ~15 seconds
+        if (Date.now() - bus.lastOccupancyChange > 15000) {
+            const currentIndex = occupancyStates.indexOf(bus.occupancy);
+            bus.occupancy = occupancyStates[(currentIndex + 1) % occupancyStates.length];
+            bus.lastOccupancyChange = Date.now();
+        }
         
         // Add a little randomness to speed and location for realism
         const speed = Math.floor(Math.random() * (45 - 20 + 1) + 20); // 20-45 km/h

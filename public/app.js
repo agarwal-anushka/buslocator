@@ -308,3 +308,91 @@ document.getElementById('subscribe-btn').addEventListener('click', () => {
 socket.on('bus_arrival_alert', (alertData) => {
     showToast('🚌 Bus Arriving!', `Bus ${alertData.busId} is arriving at ${alertData.stopName} in ${alertData.etaMinutes} min.`);
 });
+
+// Navigation & Analytics
+document.getElementById('nav-map').addEventListener('click', () => {
+    document.getElementById('nav-map').classList.add('active');
+    document.getElementById('nav-analytics').classList.remove('active');
+    document.getElementById('map-view').style.display = 'block';
+    document.getElementById('analytics-view').style.display = 'none';
+});
+
+document.getElementById('nav-analytics').addEventListener('click', () => {
+    document.getElementById('nav-analytics').classList.add('active');
+    document.getElementById('nav-map').classList.remove('active');
+    document.getElementById('map-view').style.display = 'none';
+    document.getElementById('analytics-view').style.display = 'flex';
+    loadAnalytics();
+});
+
+document.getElementById('refresh-analytics').addEventListener('click', loadAnalytics);
+
+let chartInstance = null;
+
+function loadAnalytics() {
+    fetch('/api/analytics')
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById('stat-wait-time').textContent = Math.round(data.avgWaitTime / 60) + ' min';
+            document.getElementById('stat-on-time').textContent = Math.round(data.onTimePercent) + '%';
+            
+            const totalTrips = data.mostUsedRoutes.reduce((acc, curr) => acc + curr.tripCount, 0);
+            document.getElementById('stat-total-trips').textContent = totalTrips;
+            
+            updateChart(data.mostUsedRoutes);
+        })
+        .catch(err => console.error('Analytics error:', err));
+        
+    fetch('/api/trips')
+        .then(res => res.json())
+        .then(trips => {
+            const tbody = document.getElementById('trips-tbody');
+            tbody.innerHTML = '';
+            trips.forEach(trip => {
+                const duration = Math.round((new Date(trip.endTime) - new Date(trip.startTime)) / 60000);
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${trip.tripId.substring(0, 10)}...</td>
+                    <td>${trip.busId}</td>
+                    <td>${trip.routeId}</td>
+                    <td>${duration}</td>
+                    <td>${Math.round(trip.waitTimeSec / 60)} min</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        })
+        .catch(err => console.error('Trips error:', err));
+}
+
+function updateChart(routesData) {
+    const ctx = document.getElementById('routesChart').getContext('2d');
+    
+    if (chartInstance) {
+        chartInstance.destroy();
+    }
+    
+    chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: routesData.map(r => r.routeId),
+            datasets: [{
+                label: 'Trips Completed',
+                data: routesData.map(r => r.tripCount),
+                backgroundColor: 'rgba(59, 130, 246, 0.5)',
+                borderColor: '#3b82f6',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8', stepSize: 1 } },
+                x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+            },
+            plugins: {
+                legend: { labels: { color: '#f8fafc' } }
+            }
+        }
+    });
+}

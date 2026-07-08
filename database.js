@@ -85,6 +85,18 @@ db.serialize(() => {
         )
     `);
 
+    db.run(`
+        CREATE TABLE IF NOT EXISTS trip_logs (
+            tripId TEXT PRIMARY KEY,
+            busId TEXT,
+            routeId TEXT,
+            startTime DATETIME,
+            endTime DATETIME,
+            waitTimeSec INTEGER,
+            onTime INTEGER
+        )
+    `);
+
     // Insert seed data if empty
     db.get('SELECT COUNT(*) as count FROM routes', (err, row) => {
         if (row && row.count === 0) {
@@ -171,6 +183,44 @@ function deleteSubscription(id, callback) {
     db.run(`DELETE FROM alert_subscriptions WHERE id = ?`, [id], callback);
 }
 
+function addTripLog(trip, callback) {
+    const tripId = 'TRP-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+    const query = `
+        INSERT INTO trip_logs (tripId, busId, routeId, startTime, endTime, waitTimeSec, onTime)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    `;
+    db.run(query, [tripId, trip.busId, trip.routeId, trip.startTime, trip.endTime, trip.waitTimeSec, trip.onTime], callback);
+}
+
+function getRecentTrips(callback) {
+    db.all(`SELECT * FROM trip_logs ORDER BY endTime DESC LIMIT 50`, callback);
+}
+
+function getAnalytics(callback) {
+    db.get(`
+        SELECT 
+            AVG(waitTimeSec) as avgWaitTime,
+            AVG(onTime) * 100 as onTimePercent
+        FROM trip_logs
+    `, (err, stats) => {
+        if (err) return callback(err);
+        
+        db.all(`
+            SELECT routeId, COUNT(*) as tripCount 
+            FROM trip_logs 
+            GROUP BY routeId 
+            ORDER BY tripCount DESC
+        `, (err, routes) => {
+            if (err) return callback(err);
+            callback(null, {
+                avgWaitTime: stats.avgWaitTime || 0,
+                onTimePercent: stats.onTimePercent || 0,
+                mostUsedRoutes: routes
+            });
+        });
+    });
+}
+
 module.exports = {
     upsertBus,
     getAllBuses,
@@ -181,5 +231,8 @@ module.exports = {
     getRouteById,
     addSubscription,
     getSubscriptionsForRoute,
-    deleteSubscription
+    deleteSubscription,
+    addTripLog,
+    getRecentTrips,
+    getAnalytics
 };

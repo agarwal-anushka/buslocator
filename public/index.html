@@ -23,12 +23,16 @@
                 <div class="pulse-dot"></div>
                 <h1>BusLocator</h1>
             </div>
+            <div class="header-nav">
+                <button id="nav-map" class="nav-btn active">Live Map</button>
+                <button id="nav-analytics" class="nav-btn">Analytics</button>
+            </div>
             <div class="status-indicator">
                 <span id="connection-status">Connecting...</span>
             </div>
         </header>
 
-        <main class="map-container">
+        <main id="map-view" class="map-container">
             <div id="map"></div>
             
             <div class="map-overlay side-panel glass-panel">
@@ -72,6 +76,53 @@
                 </div>
             </div>
         </main>
+        
+        <main id="analytics-view" class="analytics-container" style="display: none;">
+            <div class="analytics-header">
+                <h2>System Analytics & Trip History</h2>
+                <button id="refresh-analytics" class="refresh-btn">Refresh Data</button>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card glass-panel">
+                    <h3>Average Wait Time</h3>
+                    <div class="stat-value" id="stat-wait-time">-- min</div>
+                </div>
+                <div class="stat-card glass-panel">
+                    <h3>On-Time Performance</h3>
+                    <div class="stat-value" id="stat-on-time">--%</div>
+                </div>
+                <div class="stat-card glass-panel">
+                    <h3>Total Trips Recorded</h3>
+                    <div class="stat-value" id="stat-total-trips">--</div>
+                </div>
+            </div>
+            
+            <div class="analytics-row">
+                <div class="chart-container glass-panel">
+                    <h3>Most Used Routes</h3>
+                    <canvas id="routesChart"></canvas>
+                </div>
+                
+                <div class="table-container glass-panel">
+                    <h3>Recent Trips</h3>
+                    <table class="trips-table">
+                        <thead>
+                            <tr>
+                                <th>Trip ID</th>
+                                <th>Bus ID</th>
+                                <th>Route</th>
+                                <th>Duration (min)</th>
+                                <th>Wait Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trips-tbody">
+                            <!-- rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
     </div>
 
     <!-- Toast Container -->
@@ -79,6 +130,8 @@
 
     <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Socket.IO -->
     <script src="/socket.io/socket.io.js"></script>
     <!-- Custom JS -->

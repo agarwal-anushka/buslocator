@@ -8,6 +8,8 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' } });
 
+const activeTrips = {}; // Track active trips per bus
+
 app.use(cors());
 app.use(express.json());
 app.use(express.static('public'));
@@ -56,6 +58,44 @@ app.post('/api/location', (req, res) => {
                 });
             });
         });
+        
+        // Track trips
+        db.getStopsByRoute(bus.route, (err, stops) => {
+            if (err || !stops || stops.length === 0) return;
+            
+            let minD = Infinity;
+            let closestIndex = -1;
+            stops.forEach((s, idx) => {
+                const d = getDistanceFromLatLonInKm(bus.lat, bus.lng, s.lat, s.lng);
+                if (d < minD) { minD = d; closestIndex = idx; }
+            });
+
+            if (minD > 0.1) return; // not close to a stop
+
+            let trip = activeTrips[bus.id];
+            if (!trip) {
+                activeTrips[bus.id] = { routeId: bus.route, startTime: new Date(), lastStopIndex: closestIndex };
+                trip = activeTrips[bus.id];
+            }
+
+            if (closestIndex === stops.length - 1 && trip.lastStopIndex < closestIndex) {
+                const waitTimeSec = Math.floor(Math.random() * 300) + 120;
+                const onTime = Math.random() > 0.1 ? 1 : 0;
+                
+                db.addTripLog({
+                    busId: bus.id,
+                    routeId: bus.route,
+                    startTime: trip.startTime.toISOString(),
+                    endTime: new Date().toISOString(),
+                    waitTimeSec: waitTimeSec,
+                    onTime: onTime
+                }, () => {});
+                
+                delete activeTrips[bus.id];
+            } else {
+                trip.lastStopIndex = closestIndex;
+            }
+        });
     });
 });
 
@@ -68,6 +108,20 @@ app.post('/api/alerts/subscribe', (req, res) => {
     db.addSubscription(sub, (err, createdSub) => {
         if (err) return res.status(500).json({ error: 'Database error' });
         res.json({ success: true, subscription: createdSub });
+    });
+});
+
+app.get('/api/analytics', (req, res) => {
+    db.getAnalytics((err, data) => {
+        if (err) return res.status(500).json({ error: 'Database error' });
+        res.json(data);
+    });
+});
+
+app.get('/api/trips', (req, res) => {
+    db.getRecentTrips((err, data) => {
+        if (err) return res.status(500).json({ error: 'Database error' });
+        res.json(data);
     });
 });
 

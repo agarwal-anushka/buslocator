@@ -311,17 +311,21 @@ socket.on('bus_arrival_alert', (alertData) => {
 
 // Navigation & Analytics
 document.getElementById('nav-map').addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('nav-map').classList.add('active');
-    document.getElementById('nav-analytics').classList.remove('active');
+    
     document.getElementById('map-view').style.display = 'block';
     document.getElementById('analytics-view').style.display = 'none';
+    document.getElementById('admin-view').style.display = 'none';
 });
 
 document.getElementById('nav-analytics').addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('nav-analytics').classList.add('active');
-    document.getElementById('nav-map').classList.remove('active');
+    
     document.getElementById('map-view').style.display = 'none';
     document.getElementById('analytics-view').style.display = 'flex';
+    document.getElementById('admin-view').style.display = 'none';
     loadAnalytics();
 });
 
@@ -396,3 +400,127 @@ function updateChart(routesData) {
         }
     });
 }
+
+// --- Admin Portal Logic ---
+let adminToken = null;
+
+document.getElementById('nav-admin').addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('nav-admin').classList.add('active');
+    
+    document.getElementById('map-view').style.display = 'none';
+    document.getElementById('analytics-view').style.display = 'none';
+    document.getElementById('admin-view').style.display = 'flex';
+    
+    if (adminToken) {
+        document.getElementById('admin-login-panel').style.display = 'none';
+        document.getElementById('admin-dashboard-panel').style.display = 'flex';
+        loadAdminRoutes();
+    } else {
+        document.getElementById('admin-login-panel').style.display = 'flex';
+        document.getElementById('admin-dashboard-panel').style.display = 'none';
+    }
+});
+
+document.getElementById('admin-login-btn').addEventListener('click', () => {
+    const user = document.getElementById('admin-username').value;
+    const pass = document.getElementById('admin-password').value;
+    const errEl = document.getElementById('admin-login-err');
+    
+    fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: user, password: pass })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            adminToken = data.token;
+            document.getElementById('admin-login-panel').style.display = 'none';
+            document.getElementById('admin-dashboard-panel').style.display = 'flex';
+            errEl.style.display = 'none';
+            loadAdminRoutes();
+        } else {
+            errEl.textContent = data.error;
+            errEl.style.display = 'block';
+        }
+    });
+});
+
+function loadAdminRoutes() {
+    fetch('/api/routes')
+        .then(res => res.json())
+        .then(routes => {
+            const tbody = document.getElementById('admin-routes-tbody');
+            tbody.innerHTML = '';
+            routes.forEach(route => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${route.id}</td>
+                    <td>${route.name}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        });
+}
+
+document.getElementById('gtfs-import-btn').addEventListener('click', () => {
+    const jsonStr = document.getElementById('gtfs-json-input').value;
+    const msgEl = document.getElementById('gtfs-msg');
+    try {
+        const data = JSON.parse(jsonStr);
+        fetch('/api/admin/gtfs-import', {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + adminToken
+            },
+            body: JSON.stringify(data)
+        })
+        .then(res => res.json())
+        .then(res => {
+            msgEl.textContent = res.message || res.error;
+            msgEl.style.color = res.success ? '#10b981' : '#ef4444';
+            if (res.success) loadAdminRoutes();
+        });
+    } catch (e) {
+        msgEl.textContent = 'Invalid JSON format';
+        msgEl.style.color = '#ef4444';
+    }
+});
+
+document.getElementById('add-route-btn').addEventListener('click', () => {
+    const id = document.getElementById('add-route-id').value;
+    const name = document.getElementById('add-route-name').value;
+    const polylineStr = document.getElementById('add-route-polyline').value;
+    const stopsStr = document.getElementById('add-route-stops').value;
+    const msgEl = document.getElementById('add-route-msg');
+    
+    try {
+        const polyline = JSON.parse(polylineStr);
+        const stops = stopsStr ? JSON.parse(stopsStr) : [];
+        
+        fetch('/api/admin/routes', {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + adminToken
+            },
+            body: JSON.stringify({ id, name, polyline, stops })
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) {
+                msgEl.textContent = 'Route saved successfully!';
+                msgEl.style.color = '#10b981';
+                loadAdminRoutes();
+            } else {
+                msgEl.textContent = res.error;
+                msgEl.style.color = '#ef4444';
+            }
+        });
+    } catch (e) {
+        msgEl.textContent = 'Invalid JSON in Polyline or Stops';
+        msgEl.style.color = '#ef4444';
+    }
+});

@@ -97,6 +97,14 @@ db.serialize(() => {
         )
     `);
 
+    db.run(`
+        CREATE TABLE IF NOT EXISTS administrators (
+            adminId TEXT PRIMARY KEY,
+            name TEXT,
+            role TEXT
+        )
+    `);
+
     // Insert seed data if empty
     db.get('SELECT COUNT(*) as count FROM routes', (err, row) => {
         if (row && row.count === 0) {
@@ -221,6 +229,31 @@ function getAnalytics(callback) {
     });
 }
 
+function upsertRoute(route, callback) {
+    db.run(
+        `INSERT INTO routes (id, name, polyline) VALUES (?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET name=excluded.name, polyline=excluded.polyline`,
+        [route.id, route.name, typeof route.polyline === 'string' ? route.polyline : JSON.stringify(route.polyline)],
+        callback
+    );
+}
+
+function deleteRoute(id, callback) {
+    db.run(`DELETE FROM routes WHERE id = ?`, [id], (err) => {
+        if (err) return callback(err);
+        db.run(`DELETE FROM stops WHERE routeId = ?`, [id], callback);
+    });
+}
+
+function upsertStop(stop, callback) {
+    db.run(
+        `INSERT INTO stops (id, routeId, name, lat, lng, sequenceNo) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET routeId=excluded.routeId, name=excluded.name, lat=excluded.lat, lng=excluded.lng, sequenceNo=excluded.sequenceNo`,
+        [stop.id, stop.routeId, stop.name, stop.lat, stop.lng, stop.sequenceNo],
+        callback
+    );
+}
+
 module.exports = {
     upsertBus,
     getAllBuses,
@@ -234,5 +267,8 @@ module.exports = {
     deleteSubscription,
     addTripLog,
     getRecentTrips,
-    getAnalytics
+    getAnalytics,
+    upsertRoute,
+    deleteRoute,
+    upsertStop
 };

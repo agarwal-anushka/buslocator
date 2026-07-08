@@ -531,3 +531,67 @@ body {
 .trips-table tr:last-child td {
     border-bottom: none;
 }
+
+/* Admin View */
+.admin-container {
+    padding: 30px;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    align-items: center;
+    margin-top: 60px;
+}
+
+.admin-box {
+    width: 400px;
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 50px;
+}
+.admin-box h2 {
+    margin: 0;
+    text-align: center;
+}
+
+.admin-input {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--glass-border);
+    color: white;
+    padding: 10px 15px;
+    border-radius: 6px;
+    outline: none;
+}
+.admin-input:focus {
+    border-color: var(--primary);
+}
+
+.admin-btn {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background 0.2s;
+}
+.admin-btn:hover {
+    background: #2563eb;
+}
+
+#admin-dashboard-panel {
+    width: 100%;
+    max-width: 1000px;
+    display: flex;
+    flex-direction: column;
+}
+.admin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}

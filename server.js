@@ -9,6 +9,7 @@ const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' } });
 
 const activeTrips = {}; // Track active trips per bus
+const activeSessions = new Set(); // Simple memory session store
 
 app.use(cors());
 app.use(express.json());
@@ -214,6 +215,71 @@ app.get('/api/eta', (req, res) => {
             });
         });
     });
+});
+
+// Admin Authentication
+app.post('/api/admin/login', (req, res) => {
+    const { username, password } = req.body;
+    if (username === 'admin' && password === 'admin123') {
+        const token = 'tok_' + Date.now();
+        activeSessions.add(token);
+        res.json({ success: true, token });
+    } else {
+        res.status(401).json({ error: 'Invalid credentials' });
+    }
+});
+
+function requireAdmin(req, res, next) {
+    const auth = req.headers.authorization;
+    if (!auth || !auth.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
+    const token = auth.split(' ')[1];
+    if (!activeSessions.has(token)) return res.status(401).json({ error: 'Invalid session' });
+    next();
+}
+
+app.post('/api/admin/routes', requireAdmin, (req, res) => {
+    const { id, name, polyline, stops } = req.body;
+    if (!id || !name || !polyline) return res.status(400).json({ error: 'Missing route data' });
+    
+    db.upsertRoute({ id, name, polyline }, (err) => {
+        if (err) return res.status(500).json({ error: 'Failed to save route' });
+        
+        // Upsert stops if provided
+        if (stops && stops.length > 0) {
+            let completed = 0;
+            stops.forEach(stop => {
+                stop.routeId = id;
+                db.upsertStop(stop, () => {
+                    completed++;
+                    if (completed === stops.length) res.json({ success: true });
+                });
+            });
+        } else {
+            res.json({ success: true });
+        }
+    });
+});
+
+app.post('/api/admin/gtfs-import', requireAdmin, (req, res) => {
+    const { routes, stops } = req.body;
+    if (!routes || !stops) return res.status(400).json({ error: 'Missing routes or stops data' });
+    
+    let routesDone = 0;
+    let stopsDone = 0;
+    let totalExpected = routes.length + stops.length;
+    let currentCompleted = 0;
+
+    const checkDone = () => {
+        currentCompleted++;
+        if (currentCompleted === totalExpected) {
+            res.json({ success: true, message: `Imported ${routes.length} routes and ${stops.length} stops` });
+        }
+    };
+
+    if (totalExpected === 0) return res.json({ success: true, message: 'Nothing to import' });
+
+    routes.forEach(r => db.upsertRoute(r, checkDone));
+    stops.forEach(s => db.upsertStop(s, checkDone));
 });
 
 const PORT = process.env.PORT || 3000;

@@ -26,6 +26,7 @@
             <div class="header-nav">
                 <button id="nav-map" class="nav-btn active">Live Map</button>
                 <button id="nav-analytics" class="nav-btn">Analytics</button>
+                <button id="nav-admin" class="nav-btn">Admin</button>
             </div>
             <div class="status-indicator">
                 <span id="connection-status">Connecting...</span>
@@ -120,6 +121,57 @@
                             <!-- rows -->
                         </tbody>
                     </table>
+                </div>
+            </div>
+        </main>
+        
+        <main id="admin-view" class="admin-container" style="display: none;">
+            <div id="admin-login-panel" class="glass-panel admin-box">
+                <h2>Admin Login</h2>
+                <input type="text" id="admin-username" placeholder="Username" class="admin-input">
+                <input type="password" id="admin-password" placeholder="Password" class="admin-input">
+                <button id="admin-login-btn" class="admin-btn">Login</button>
+                <p id="admin-login-err" style="color: #ef4444; display: none; margin-top: 10px;"></p>
+            </div>
+            
+            <div id="admin-dashboard-panel" style="display: none;">
+                <div class="admin-header">
+                    <h2>Route & Schedule Management</h2>
+                </div>
+                
+                <div class="analytics-row">
+                    <div class="table-container glass-panel" style="flex: 2;">
+                        <h3>Active Routes</h3>
+                        <table class="trips-table">
+                            <thead>
+                                <tr>
+                                    <th>Route ID</th>
+                                    <th>Route Name</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-routes-tbody"></tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="glass-panel" style="flex: 1; padding: 20px;">
+                        <h3>GTFS JSON Import</h3>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">Paste GTFS JSON feed below to upsert routes and stops.</p>
+                        <textarea id="gtfs-json-input" class="admin-input" rows="8" placeholder='{ "routes": [...], "stops": [...] }' style="width: 100%; resize: vertical; margin-bottom: 10px; font-family: monospace;"></textarea>
+                        <button id="gtfs-import-btn" class="admin-btn">Import GTFS Data</button>
+                        <p id="gtfs-msg" style="margin-top: 10px; font-size: 0.9rem;"></p>
+                    </div>
+                </div>
+                
+                <div class="glass-panel" style="margin-top: 20px; padding: 20px;">
+                    <h3>Add / Edit Route</h3>
+                    <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                        <input type="text" id="add-route-id" class="admin-input" placeholder="Route ID (e.g. RT-99)" style="flex: 1;">
+                        <input type="text" id="add-route-name" class="admin-input" placeholder="Route Name" style="flex: 2;">
+                    </div>
+                    <textarea id="add-route-polyline" class="admin-input" rows="3" placeholder='Polyline JSON: [{"lat": 23.2, "lng": 77.4}, ...]' style="width: 100%; margin-bottom: 10px;"></textarea>
+                    <textarea id="add-route-stops" class="admin-input" rows="4" placeholder='Stops JSON: [{"id": "STP-99", "name": "Stop 1", "lat": 23.2, "lng": 77.4, "sequenceNo": 1}, ...]' style="width: 100%; margin-bottom: 10px;"></textarea>
+                    <button id="add-route-btn" class="admin-btn">Save Route</button>
+                    <p id="add-route-msg" style="margin-top: 10px; font-size: 0.9rem;"></p>
                 </div>
             </div>
         </main>

@@ -6,37 +6,61 @@ const db = new sqlite3.Database(dbPath);
 
 // Seed Data
 const routeA = [
-    { lat: 23.2166, lng: 77.4332 }, { lat: 23.2180, lng: 77.4350 }, { lat: 23.2200, lng: 77.4380 },
-    { lat: 23.2225, lng: 77.4410 }, { lat: 23.2250, lng: 77.4435 }, { lat: 23.2280, lng: 77.4450 },
-    { lat: 23.2320, lng: 77.4465 }, { lat: 23.2355, lng: 77.4450 }, { lat: 23.2380, lng: 77.4430 }
+    { lat: 26.1724, lng: 78.1882 }, { lat: 26.1780, lng: 78.1850 }, { lat: 26.1850, lng: 78.1820 },
+    { lat: 26.1910, lng: 78.1750 }, { lat: 26.1970, lng: 78.1690 }, { lat: 26.2010, lng: 78.1630 },
+    { lat: 26.2050, lng: 78.1580 }, { lat: 26.2170, lng: 78.1610 }, { lat: 26.2290, lng: 78.1650 }
 ];
 
 const routeB = [
-    { lat: 23.2500, lng: 77.4000 }, { lat: 23.2480, lng: 77.4020 }, { lat: 23.2450, lng: 77.4050 },
-    { lat: 23.2430, lng: 77.4080 }, { lat: 23.2410, lng: 77.4120 }, { lat: 23.2390, lng: 77.4160 }
+    { lat: 26.1724, lng: 78.1882 }, { lat: 26.1820, lng: 78.1870 }, { lat: 26.1900, lng: 78.1850 },
+    { lat: 26.2030, lng: 78.1800 }, { lat: 26.2160, lng: 78.1750 }, { lat: 26.2170, lng: 78.1780 },
+    { lat: 26.2180, lng: 78.1820 }, { lat: 26.2190, lng: 78.1860 }, { lat: 26.2200, lng: 78.1900 }
+];
+
+const routeC = [
+    { lat: 26.1724, lng: 78.1882 },
+    { lat: 26.1975, lng: 78.1632 },
+    { lat: 26.2025, lng: 78.1610 },
+    { lat: 26.2050, lng: 78.1600 },
+    { lat: 26.2080, lng: 78.1620 },
+    { lat: 26.2110, lng: 78.1650 },
+    { lat: 26.2130, lng: 78.1670 },
+    { lat: 26.2200, lng: 78.1750 },
+    { lat: 26.2080, lng: 78.1710 },
+    { lat: 26.1960, lng: 78.1770 },
+    { lat: 26.1724, lng: 78.1882 }
 ];
 
 const seedRoutes = [
-    { id: 'RT-01', name: 'MP Nagar to BHEL', polyline: JSON.stringify(routeA) },
-    { id: 'RT-42', name: 'Bhadbhada to Arera Colony', polyline: JSON.stringify(routeB) }
+    { id: 'RT-01', name: 'ITM Gwalior to Gwalior Fort', polyline: JSON.stringify(routeA) },
+    { id: 'RT-42', name: 'ITM Gwalior to DB City Mall', polyline: JSON.stringify(routeB) },
+    { id: 'RT-07', name: 'ITM Gwalior to Ram Mandir Loop', polyline: JSON.stringify(routeC) }
 ];
 
 const seedStops = [
     // RT-01 stops
-    { id: 'STP-101', routeId: 'RT-01', name: 'MP Nagar Zone 1', lat: 23.2166, lng: 77.4332, sequenceNo: 1 },
-    { id: 'STP-102', routeId: 'RT-01', name: 'Board Office', lat: 23.2200, lng: 77.4380, sequenceNo: 2 },
-    { id: 'STP-103', routeId: 'RT-01', name: 'Chetak Bridge', lat: 23.2250, lng: 77.4435, sequenceNo: 3 },
-    { id: 'STP-104', routeId: 'RT-01', name: 'Govindpura', lat: 23.2320, lng: 77.4465, sequenceNo: 4 },
-    { id: 'STP-105', routeId: 'RT-01', name: 'BHEL Gate', lat: 23.2355, lng: 77.4450, sequenceNo: 5 },
-    { id: 'STP-106', routeId: 'RT-01', name: 'Jubilee Gate', lat: 23.2380, lng: 77.4430, sequenceNo: 6 },
+    { id: 'STP-101', routeId: 'RT-01', name: 'ITM Gwalior Sitholi', lat: 26.1724, lng: 78.1882, sequenceNo: 1 },
+    { id: 'STP-102', routeId: 'RT-01', name: 'Naka Chandravadni', lat: 26.1850, lng: 78.1820, sequenceNo: 2 },
+    { id: 'STP-103', routeId: 'RT-01', name: 'Jai Vilas Palace', lat: 26.1970, lng: 78.1690, sequenceNo: 3 },
+    { id: 'STP-104', routeId: 'RT-01', name: 'Maharaj Bada', lat: 26.2050, lng: 78.1580, sequenceNo: 4 },
+    { id: 'STP-105', routeId: 'RT-01', name: 'Gwalior Fort', lat: 26.2290, lng: 78.1650, sequenceNo: 5 },
     
     // RT-42 stops
-    { id: 'STP-201', routeId: 'RT-42', name: 'Bhadbhada Chauraha', lat: 23.2500, lng: 77.4000, sequenceNo: 1 },
-    { id: 'STP-202', routeId: 'RT-42', name: 'Depot Chauraha', lat: 23.2480, lng: 77.4020, sequenceNo: 2 },
-    { id: 'STP-203', routeId: 'RT-42', name: 'Mata Mandir', lat: 23.2450, lng: 77.4050, sequenceNo: 3 },
-    { id: 'STP-204', routeId: 'RT-42', name: 'MANIT Square', lat: 23.2430, lng: 77.4080, sequenceNo: 4 },
-    { id: 'STP-205', routeId: 'RT-42', name: 'Arera Colony 1100 Qtr', lat: 23.2410, lng: 77.4120, sequenceNo: 5 },
-    { id: 'STP-206', routeId: 'RT-42', name: 'Campion School', lat: 23.2390, lng: 77.4160, sequenceNo: 6 }
+    { id: 'STP-201', routeId: 'RT-42', name: 'ITM Gwalior Sitholi', lat: 26.1724, lng: 78.1882, sequenceNo: 1 },
+    { id: 'STP-202', routeId: 'RT-42', name: 'Jhansi Road', lat: 26.1900, lng: 78.1850, sequenceNo: 2 },
+    { id: 'STP-203', routeId: 'RT-42', name: 'Railway Station', lat: 26.2160, lng: 78.1750, sequenceNo: 3 },
+    { id: 'STP-204', routeId: 'RT-42', name: 'DD Nagar', lat: 26.2180, lng: 78.1820, sequenceNo: 4 },
+    { id: 'STP-205', routeId: 'RT-42', name: 'DB City Mall', lat: 26.2200, lng: 78.1900, sequenceNo: 5 },
+    
+    // RT-07 stops
+    { id: 'STP-301', routeId: 'RT-07', name: 'ITM Gwalior Sitholi', lat: 26.1724, lng: 78.1882, sequenceNo: 1 },
+    { id: 'STP-302', routeId: 'RT-07', name: 'Aamkho', lat: 26.1975, lng: 78.1632, sequenceNo: 2 },
+    { id: 'STP-303', routeId: 'RT-07', name: 'KRG', lat: 26.2025, lng: 78.1610, sequenceNo: 3 },
+    { id: 'STP-304', routeId: 'RT-07', name: 'Roxy', lat: 26.2050, lng: 78.1600, sequenceNo: 4 },
+    { id: 'STP-305', routeId: 'RT-07', name: 'Scout', lat: 26.2080, lng: 78.1620, sequenceNo: 5 },
+    { id: 'STP-306', routeId: 'RT-07', name: 'Sarafa Bazar', lat: 26.2110, lng: 78.1650, sequenceNo: 6 },
+    { id: 'STP-307', routeId: 'RT-07', name: 'Ram Mandir', lat: 26.2130, lng: 78.1670, sequenceNo: 7 },
+    { id: 'STP-308', routeId: 'RT-07', name: 'ITM Gwalior', lat: 26.1724, lng: 78.1882, sequenceNo: 8 }
 ];
 
 // Initialize tables

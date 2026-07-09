@@ -241,22 +241,46 @@ app.post('/api/admin/routes', requireAdmin, (req, res) => {
     const { id, name, polyline, stops } = req.body;
     if (!id || !name || !polyline) return res.status(400).json({ error: 'Missing route data' });
     
-    db.upsertRoute({ id, name, polyline }, (err) => {
-        if (err) return res.status(500).json({ error: 'Failed to save route' });
-        
-        // Upsert stops if provided
-        if (stops && stops.length > 0) {
-            let completed = 0;
-            stops.forEach(stop => {
-                stop.routeId = id;
-                db.upsertStop(stop, () => {
-                    completed++;
-                    if (completed === stops.length) res.json({ success: true });
-                });
+    // Fetch detailed road geometry from OSRM
+    const coordsStr = polyline.map(p => `${p.lng},${p.lat}`).join(';');
+    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson`;
+
+    const https = require('https');
+    https.get(osrmUrl, (osrmRes) => {
+        let data = '';
+        osrmRes.on('data', chunk => data += chunk);
+        osrmRes.on('end', () => {
+            let finalPolyline = polyline;
+            try {
+                const parsed = JSON.parse(data);
+                if (parsed.code === 'Ok' && parsed.routes && parsed.routes.length > 0) {
+                    finalPolyline = parsed.routes[0].geometry.coordinates.map(c => ({ lat: c[1], lng: c[0] }));
+                }
+            } catch (e) {
+                console.error("OSRM parse error:", e);
+            }
+
+            db.upsertRoute({ id, name, polyline: finalPolyline }, (err) => {
+                if (err) return res.status(500).json({ error: 'Failed to save route' });
+                
+                // Upsert stops if provided
+                if (stops && stops.length > 0) {
+                    let completed = 0;
+                    stops.forEach(stop => {
+                        stop.routeId = id;
+                        db.upsertStop(stop, () => {
+                            completed++;
+                            if (completed === stops.length) res.json({ success: true });
+                        });
+                    });
+                } else {
+                    res.json({ success: true });
+                }
             });
-        } else {
-            res.json({ success: true });
-        }
+        });
+    }).on('error', (err) => {
+        console.error("OSRM fetch error:", err);
+        return res.status(500).json({ error: 'Failed to snap route to roads via OSRM' });
     });
 });
 

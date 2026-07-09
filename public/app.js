@@ -2,17 +2,47 @@
 // Centered around Bhopal, India as per SRS context
 const map = L.map('map', {
     zoomControl: false,
-    attributionControl: false
-}).setView([23.235, 77.425], 13);
+    attributionControl: false,
+    scrollWheelZoom: false
+}).setView([26.2000, 78.1750], 13);
+
+// Custom trackpad scroll handling (Pan instead of Zoom)
+document.getElementById('map').addEventListener('wheel', function (e) {
+    e.preventDefault();
+    if (e.ctrlKey) {
+        // Pinch-to-zoom on trackpad (sends ctrlKey=true on Windows)
+        const zoomDelta = e.deltaY > 0 ? -0.5 : 0.5;
+        const mousePoint = map.mouseEventToContainerPoint(e);
+        const latlng = map.containerPointToLatLng(mousePoint);
+        map.setZoomAround(latlng, map.getZoom() + zoomDelta, { animate: false });
+    } else {
+        // Two-finger slide to pan
+        map.panBy([e.deltaX, e.deltaY], { animate: false });
+    }
+}, { passive: false });
 
 L.control.zoom({
     position: 'bottomleft'
 }).addTo(map);
 
-// Add OpenStreetMap tiles
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+// Add premium map tiles
+const streetLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
     maxZoom: 19,
-}).addTo(map);
+    subdomains: 'abcd',
+});
+
+const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19,
+});
+
+streetLayer.addTo(map); // default
+
+const baseMaps = {
+    "Street View": streetLayer,
+    "Satellite View": satelliteLayer
+};
+
+L.control.layers(baseMaps, null, { position: 'bottomleft', collapsed: false }).addTo(map);
 
 // Store markers and bus data
 const busMarkers = {};
@@ -128,6 +158,7 @@ fetch('/api/buses')
 // --- Increment 2: Route & Stop Management ---
 let currentRoutePolyline = null;
 let currentStops = [];
+let currentStopMarkers = [];
 let selectedStopId = null;
 let etaInterval = null;
 
@@ -143,6 +174,12 @@ fetch('/api/routes')
             opt.dataset.polyline = JSON.stringify(r.polyline);
             select.appendChild(opt);
         });
+        
+        // Auto-select the first route
+        if (routes.length > 0) {
+            select.value = routes[0].id;
+            select.dispatchEvent(new Event('change'));
+        }
     });
 
 document.getElementById('route-select').addEventListener('change', (e) => {
@@ -160,11 +197,22 @@ document.getElementById('route-select').addEventListener('change', (e) => {
         map.removeLayer(currentRoutePolyline);
         currentRoutePolyline = null;
     }
+    
+    if (currentStopMarkers.length > 0) {
+        currentStopMarkers.forEach(m => map.removeLayer(m));
+        currentStopMarkers = [];
+    }
 
     if (!routeId) {
+        document.getElementById('empty-state-prompt').style.display = 'block';
         detailsPanel.style.display = 'none';
+        stopsList.style.display = 'none';
         return;
     }
+    
+    document.getElementById('empty-state-prompt').style.display = 'none';
+    detailsPanel.style.display = 'block';
+    stopsList.style.display = 'block';
 
     // Draw Polyline
     const selectedOpt = e.target.options[e.target.selectedIndex];
@@ -172,7 +220,12 @@ document.getElementById('route-select').addEventListener('change', (e) => {
     const polylinePts = JSON.parse(selectedOpt.dataset.polyline).map(p => [p.lat, p.lng]);
     
     currentRoutePolyline = L.polyline(polylinePts, { color: '#3b82f6', weight: 4, opacity: 0.8 }).addTo(map);
-    map.fitBounds(currentRoutePolyline.getBounds());
+    
+    // Ensure map is fully rendered before fitting bounds
+    setTimeout(() => {
+        map.invalidateSize();
+        map.fitBounds(currentRoutePolyline.getBounds(), { padding: [30, 30] });
+    }, 300);
 
     // Fetch and display stops
     fetch(`/api/routes/${routeId}/stops`)
@@ -186,8 +239,25 @@ document.getElementById('route-select').addEventListener('change', (e) => {
                 stopEl.textContent = `${stop.sequenceNo}. ${stop.name}`;
                 stopEl.onclick = () => selectStop(stop.id, routeId, stopEl);
                 stopsList.appendChild(stopEl);
+                
+                // Add Map Marker for Stop
+                const marker = L.marker([stop.lat, stop.lng], {
+                    icon: L.divIcon({
+                        className: 'stop-marker-icon',
+                        html: `<div style="background: white; border: 3px solid #3b82f6; border-radius: 50%; width: 14px; height: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
+                        iconSize: [14, 14],
+                        iconAnchor: [7, 7]
+                    })
+                }).bindTooltip(stop.name, {
+                    permanent: true,
+                    direction: 'top',
+                    offset: [0, -10],
+                    className: 'stop-tooltip'
+                }).addTo(map);
+                
+                marker.on('click', () => selectStop(stop.id, routeId, stopEl));
+                currentStopMarkers.push(marker);
             });
-            detailsPanel.style.display = 'block';
         });
 });
 
@@ -198,8 +268,7 @@ function selectStop(stopId, routeId, element) {
     document.querySelectorAll('.stop-item').forEach(el => el.classList.remove('selected'));
     element.classList.add('selected');
     
-    const etaContainer = document.getElementById('eta-container');
-    etaContainer.style.display = 'block';
+    document.getElementById('eta-container').style.display = 'block';
     
     updateETAs(routeId, stopId);
     
@@ -489,38 +558,119 @@ document.getElementById('gtfs-import-btn').addEventListener('click', () => {
     }
 });
 
+document.getElementById('gtfs-template-btn').addEventListener('click', () => {
+    const template = {
+        "routes": [
+            { "id": "RT-NEW", "name": "New Route", "polyline": [{"lat": 23.2, "lng": 77.4}] }
+        ],
+        "stops": [
+            { "id": "STP-NEW1", "routeId": "RT-NEW", "name": "Stop 1", "lat": 23.2, "lng": 77.4, "sequenceNo": 1 }
+        ]
+    };
+    document.getElementById('gtfs-json-input').value = JSON.stringify(template, null, 2);
+});
+
+// Dynamic Route Builder logic
+let polylinePoints = [];
+let stopPoints = [];
+
+document.getElementById('add-polyline-pt-btn').addEventListener('click', () => {
+    polylinePoints.push({ lat: '', lng: '' });
+    renderPolylineBuilder();
+});
+
+function renderPolylineBuilder() {
+    const container = document.getElementById('polyline-builder');
+    container.innerHTML = '';
+    polylinePoints.forEach((pt, idx) => {
+        const row = document.createElement('div');
+        row.style.display = 'flex';
+        row.style.gap = '5px';
+        row.innerHTML = `
+            <input type="number" step="any" class="admin-input" placeholder="Lat" value="${pt.lat}" onchange="polylinePoints[${idx}].lat = this.value" style="flex: 1; padding: 6px;">
+            <input type="number" step="any" class="admin-input" placeholder="Lng" value="${pt.lng}" onchange="polylinePoints[${idx}].lng = this.value" style="flex: 1; padding: 6px;">
+            <button class="admin-btn" style="background: #ef4444; padding: 6px 10px;" onclick="polylinePoints.splice(${idx}, 1); renderPolylineBuilder();">X</button>
+        `;
+        container.appendChild(row);
+    });
+}
+
+document.getElementById('add-stop-btn').addEventListener('click', () => {
+    stopPoints.push({ id: '', name: '', lat: '', lng: '', sequenceNo: stopPoints.length + 1 });
+    renderStopsBuilder();
+});
+
+function renderStopsBuilder() {
+    const container = document.getElementById('stops-builder');
+    container.innerHTML = '';
+    stopPoints.forEach((stop, idx) => {
+        const row = document.createElement('div');
+        row.style.display = 'flex';
+        row.style.gap = '5px';
+        row.style.flexWrap = 'wrap';
+        row.innerHTML = `
+            <input type="text" class="admin-input" placeholder="Stop ID" value="${stop.id}" onchange="stopPoints[${idx}].id = this.value" style="flex: 1; padding: 6px; min-width: 80px;">
+            <input type="text" class="admin-input" placeholder="Name" value="${stop.name}" onchange="stopPoints[${idx}].name = this.value" style="flex: 2; padding: 6px; min-width: 120px;">
+            <input type="number" step="any" class="admin-input" placeholder="Lat" value="${stop.lat}" onchange="stopPoints[${idx}].lat = this.value" style="flex: 1; padding: 6px; min-width: 80px;">
+            <input type="number" step="any" class="admin-input" placeholder="Lng" value="${stop.lng}" onchange="stopPoints[${idx}].lng = this.value" style="flex: 1; padding: 6px; min-width: 80px;">
+            <input type="number" class="admin-input" placeholder="Seq" value="${stop.sequenceNo}" onchange="stopPoints[${idx}].sequenceNo = this.value" style="width: 50px; padding: 6px;">
+            <button class="admin-btn" style="background: #ef4444; padding: 6px 10px;" onclick="stopPoints.splice(${idx}, 1); renderStopsBuilder();">X</button>
+        `;
+        container.appendChild(row);
+    });
+}
+
 document.getElementById('add-route-btn').addEventListener('click', () => {
     const id = document.getElementById('add-route-id').value;
     const name = document.getElementById('add-route-name').value;
-    const polylineStr = document.getElementById('add-route-polyline').value;
-    const stopsStr = document.getElementById('add-route-stops').value;
     const msgEl = document.getElementById('add-route-msg');
     
-    try {
-        const polyline = JSON.parse(polylineStr);
-        const stops = stopsStr ? JSON.parse(stopsStr) : [];
-        
-        fetch('/api/admin/routes', {
-            method: 'POST',
-            headers: { 
-                'Content-Type': 'application/json',
-                'Authorization': 'Bearer ' + adminToken
-            },
-            body: JSON.stringify({ id, name, polyline, stops })
-        })
-        .then(res => res.json())
-        .then(res => {
-            if (res.success) {
-                msgEl.textContent = 'Route saved successfully!';
-                msgEl.style.color = '#10b981';
-                loadAdminRoutes();
-            } else {
-                msgEl.textContent = res.error;
-                msgEl.style.color = '#ef4444';
-            }
-        });
-    } catch (e) {
-        msgEl.textContent = 'Invalid JSON in Polyline or Stops';
+    // Convert strings to numbers for polyline and stops
+    const polyline = polylinePoints.map(p => ({ lat: parseFloat(p.lat), lng: parseFloat(p.lng) })).filter(p => !isNaN(p.lat) && !isNaN(p.lng));
+    const stops = stopPoints.map(s => ({ ...s, lat: parseFloat(s.lat), lng: parseFloat(s.lng), sequenceNo: parseInt(s.sequenceNo) })).filter(s => s.id && !isNaN(s.lat) && !isNaN(s.lng));
+
+    if (!id || !name || polyline.length === 0) {
+        msgEl.textContent = 'Please provide Route ID, Name, and at least 1 coordinate.';
         msgEl.style.color = '#ef4444';
+        return;
     }
+    
+    fetch('/api/admin/routes', {
+        method: 'POST',
+        headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + adminToken
+        },
+        body: JSON.stringify({ id, name, polyline, stops })
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.success) {
+            msgEl.textContent = 'Route saved successfully!';
+            msgEl.style.color = '#10b981';
+            loadAdminRoutes();
+            
+            // clear form
+            document.getElementById('add-route-id').value = '';
+            document.getElementById('add-route-name').value = '';
+            polylinePoints = [];
+            stopPoints = [];
+            renderPolylineBuilder();
+            renderStopsBuilder();
+        } else {
+            msgEl.textContent = res.error;
+            msgEl.style.color = '#ef4444';
+        }
+    })
+    .catch(e => {
+        msgEl.textContent = 'Network Error';
+        msgEl.style.color = '#ef4444';
+    });
+});
+
+// Show welcome toast on load
+window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+        showToast('Welcome!', 'Select a route from the sidebar to begin tracking.');
+    }, 1000);
 });

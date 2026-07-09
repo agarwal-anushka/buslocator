@@ -36,15 +36,37 @@
         <main id="map-view" class="map-container">
             <div id="map"></div>
             
-            <div class="map-overlay side-panel glass-panel">
-                <div class="side-panel-header">
-                    <h2>Route Explorer</h2>
-                    <div class="search-box">
-                        <select id="route-select">
-                            <option value="">Select a Route...</option>
-                        </select>
-                    </div>
+            <!-- Map Legend -->
+            <div id="map-legend" class="glass-panel" style="position: absolute; top: 90px; right: 30px; z-index: 1000; padding: 10px 15px; font-size: 0.85rem;">
+                <h4 style="margin: 0 0 8px 0; font-size: 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 4px;">Bus Occupancy</h4>
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 5px;">
+                    <div style="width: 12px; height: 12px; border-radius: 50%; background: #10b981;"></div> Low (Lots of seats)
                 </div>
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 5px;">
+                    <div style="width: 12px; height: 12px; border-radius: 50%; background: #f59e0b;"></div> Moderate (Some seats)
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <div style="width: 12px; height: 12px; border-radius: 50%; background: #ef4444;"></div> Full (Standing room)
+                </div>
+            </div>
+
+            <div class="map-overlay side-panel glass-panel">
+                <h2>Route Explorer</h2>
+                <div class="route-selector">
+                    <label>Select Route:</label>
+                    <select id="route-select">
+                        <option value="">Loading...</option>
+                    </select>
+                </div>
+                
+                <!-- Empty State Prompt -->
+                <div id="empty-state-prompt" style="text-align: center; margin-top: 40px; color: var(--text-muted); font-size: 0.95rem;">
+                    <p>🚌 <strong>Welcome to BusLocator!</strong></p>
+                    <p>Select a route from the dropdown above to view the bus path.</p>
+                    <p style="margin-top: 15px; font-size: 0.85rem; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 6px;">💡 Tip: Once a route is loaded, click on any stop marker on the map to see live arrival times.</p>
+                </div>
+                
+                <!-- Removed duplicate stops-list -->
                 
                 <div class="side-panel-content">
                     <div id="route-details" style="display: none;">
@@ -154,7 +176,10 @@
                     </div>
                     
                     <div class="glass-panel" style="flex: 1; padding: 20px;">
-                        <h3>GTFS JSON Import</h3>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <h3>GTFS JSON Import</h3>
+                            <button id="gtfs-template-btn" style="background: none; border: 1px solid var(--primary); color: var(--primary); padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 0.75rem;">Load Template</button>
+                        </div>
                         <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">Paste GTFS JSON feed below to upsert routes and stops.</p>
                         <textarea id="gtfs-json-input" class="admin-input" rows="8" placeholder='{ "routes": [...], "stops": [...] }' style="width: 100%; resize: vertical; margin-bottom: 10px; font-family: monospace;"></textarea>
                         <button id="gtfs-import-btn" class="admin-btn">Import GTFS Data</button>
@@ -164,14 +189,26 @@
                 
                 <div class="glass-panel" style="margin-top: 20px; padding: 20px;">
                     <h3>Add / Edit Route</h3>
-                    <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 15px;">Use this form to dynamically create a route and its stops without writing JSON.</p>
+                    <div style="display: flex; gap: 10px; margin-bottom: 15px;">
                         <input type="text" id="add-route-id" class="admin-input" placeholder="Route ID (e.g. RT-99)" style="flex: 1;">
                         <input type="text" id="add-route-name" class="admin-input" placeholder="Route Name" style="flex: 2;">
                     </div>
-                    <textarea id="add-route-polyline" class="admin-input" rows="3" placeholder='Polyline JSON: [{"lat": 23.2, "lng": 77.4}, ...]' style="width: 100%; margin-bottom: 10px;"></textarea>
-                    <textarea id="add-route-stops" class="admin-input" rows="4" placeholder='Stops JSON: [{"id": "STP-99", "name": "Stop 1", "lat": 23.2, "lng": 77.4, "sequenceNo": 1}, ...]' style="width: 100%; margin-bottom: 10px;"></textarea>
-                    <button id="add-route-btn" class="admin-btn">Save Route</button>
-                    <p id="add-route-msg" style="margin-top: 10px; font-size: 0.9rem;"></p>
+                    
+                    <div style="margin-bottom: 20px; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 6px;">
+                        <h4 style="margin: 0 0 10px 0; font-size: 0.95rem; color: var(--text-muted);">Route Coordinates (Polyline)</h4>
+                        <div id="polyline-builder" style="display: flex; flex-direction: column; gap: 8px; max-height: 150px; overflow-y: auto; padding-right: 5px;"></div>
+                        <button id="add-polyline-pt-btn" class="admin-btn" style="padding: 6px 12px; margin-top: 10px; font-size: 0.8rem; background: rgba(255,255,255,0.1); border: 1px dashed rgba(255,255,255,0.3); color: white; cursor: pointer; border-radius: 4px;">+ Add Coordinate</button>
+                    </div>
+
+                    <div style="margin-bottom: 20px; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 6px;">
+                        <h4 style="margin: 0 0 10px 0; font-size: 0.95rem; color: var(--text-muted);">Bus Stops</h4>
+                        <div id="stops-builder" style="display: flex; flex-direction: column; gap: 10px; max-height: 250px; overflow-y: auto; padding-right: 5px;"></div>
+                        <button id="add-stop-btn" class="admin-btn" style="padding: 6px 12px; margin-top: 10px; font-size: 0.8rem; background: rgba(255,255,255,0.1); border: 1px dashed rgba(255,255,255,0.3); color: white; cursor: pointer; border-radius: 4px;">+ Add Stop</button>
+                    </div>
+
+                    <button id="add-route-btn" class="admin-btn" style="width: 100%;">Save Route</button>
+                    <p id="add-route-msg" style="margin-top: 10px; font-size: 0.9rem; text-align: center;"></p>
                 </div>
             </div>
         </main>
